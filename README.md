@@ -42,7 +42,7 @@ Next.js, TypeScript, Vercel AI SDK (Mistral for planning, xAI Grok for code gene
 git clone https://github.com/Nemathullahkhan/Multi-Agent-Orchestration.git
 cd Multi-Agent-Orchestration
 npm install
-cp .env.example .env   # if present; otherwise create .env with the variables below
+# create .env with the variables below
 npx prisma migrate dev
 npm run dev            # http://localhost:3000
 ```
