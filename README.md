@@ -1,37 +1,63 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# Multi-Agent Orchestration
 
-## Getting Started
+Turn a prompt into a running Next.js app. Three cooperating agents plan it, write it, and start it in a cloud sandbox with a live preview. Think Lovable-style prompt-to-app, built from scratch to learn multi-agent orchestration.
 
-First, run the development server:
+## How it works
 
-```bash
-npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
+```
+user prompt
+   |
+   v
+Planner agent   -> structured development plan (Zod-validated):
+                   features, tasks with file path, type, dependencies, complexity, order
+   |
+   v
+Coding agent    -> generates each file with an LLM, in plan order.
+                   Validates output (pages/layouts need a default export, hooks must export use*)
+                   and feeds the exact exports of already-generated files into later prompts,
+                   so the model does not invent imports.
+   |
+   v
+Executor agent  -> connects to an E2B cloud sandbox, writes the files,
+                   runs `npm run dev`, returns the preview URL
 ```
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+An orchestrator ties the three agents together behind an API route (`app/api/agent/run`).
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
+## What is in the app
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
+- Project dashboard and a chat per project
+- Monaco code editor, xterm terminal, file-system and browser preview panels
+- Prisma and PostgreSQL models for users, sessions, projects, files, chats, messages and agent runs
+- Email and password auth with better-auth
+- GitHub Actions: lint, type-check and build on every PR; production deploy to Vercel on main
 
-## Learn More
+## Stack
 
-To learn more about Next.js, take a look at the following resources:
+Next.js, TypeScript, Vercel AI SDK (Mistral for planning, xAI Grok for code generation), E2B sandbox, Prisma, PostgreSQL, better-auth, Zod, Zustand, Monaco, xterm, Tailwind, shadcn/ui.
 
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
+## Run it locally
 
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
+```bash
+git clone https://github.com/Nemathullahkhan/Multi-Agent-Orchestration.git
+cd Multi-Agent-Orchestration
+npm install
+# create .env with the variables below
+npx prisma migrate dev
+npm run dev            # http://localhost:3000
+```
 
-## Deploy on Vercel
+Environment variables:
 
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
+| Variable | Purpose |
+|---|---|
+| `DATABASE_URL` | PostgreSQL connection string |
+| `BETTER_AUTH_SECRET`, `BETTER_AUTH_URL` | better-auth session secret and base URL |
+| `NEXT_PUBLIC_APP_URL` | public app URL |
+| `E2B_API_KEY` | E2B sandbox access |
+| `MISTRAL_API_KEY` | planner agent |
+| `XAI_API_KEY` | coding agent (grok-3-mini) |
 
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
-# Multi-Agent-Orchestration
+## Status and limits
+
+MVP of the full prompt-to-preview flow was built in May 2026; CI and production deploy were added in August 2026. The quality of generated apps has not been measured or benchmarked, and the test step in CI is still empty.
